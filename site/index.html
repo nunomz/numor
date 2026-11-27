@@ -2,36 +2,361 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>numoR</title>
-  <meta name="description" content="numoR — coming soon.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>numor.gs</title>
+  <meta name="description" content="numor.gs — games. Now baking: Frosted Cake Sort.">
   <meta name="theme-color" content="#111111">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" href="/assets/fonts/LilitaOne-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="/assets/cake-sort/cake.webp" as="image">
+  <script>
+    // Splash only when motion is welcome; without JS or with reduced motion the page shows as-is.
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('splash');
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    }
+  </script>
   <style>
-    html, body { height: 100%; margin: 0; }
+    @font-face {
+      font-family: "Lilita One";
+      src: url("/assets/fonts/LilitaOne-Regular.ttf") format("truetype");
+      font-display: swap;
+    }
+
+    :root {
+      --black: #111111;
+      --red: #C8261B;
+      --ink: #5C3330;          /* cake-sort title ink */
+      --rim: #9E2154;          /* glaze rim */
+      --header-h: 84px;
+      --gutter: clamp(10px, 1.6vw, 20px);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
     body {
+      min-height: 100svh;
+      background: var(--black);
+      color: #fff;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    img { display: block; max-width: 100%; }
+
+    /* ---------- header ---------- */
+    .site-header {
+      height: var(--header-h);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .site-logo { display: block; line-height: 0; }
+    .site-logo img { height: 24px; width: auto; }
+
+    /* ---------- hero ---------- */
+    main { padding: 0 var(--gutter) var(--gutter); }
+
+    .hero {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      min-height: calc(100svh - var(--header-h) - var(--gutter));
+      border-radius: clamp(22px, 3vw, 40px);
+      background: linear-gradient(180deg, #FFE3EA 0%, #FFE8E6 35%, #FFECE2 65%, #FFF3DC 100%);
+      color: var(--ink);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+      align-items: center;
+      gap: clamp(8px, 3vw, 48px);
+      padding: clamp(28px, 6vw, 96px);
+    }
+
+    /* soft bokeh, like the game's backdrop */
+    .bokeh { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+    .bokeh i {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,.55) 0%, rgba(255,255,255,.28) 55%, rgba(255,255,255,0) 72%);
+    }
+    .bokeh i:nth-child(1) { width: 22vmax; height: 22vmax; left: -6vmax; top: -7vmax; }
+    .bokeh i:nth-child(2) { width: 9vmax;  height: 9vmax;  left: 38%;   top: 8%; }
+    .bokeh i:nth-child(3) { width: 14vmax; height: 14vmax; right: 6%;   top: -4vmax; }
+    .bokeh i:nth-child(4) { width: 7vmax;  height: 7vmax;  left: 12%;   bottom: 10%; }
+    .bokeh i:nth-child(5) { width: 18vmax; height: 18vmax; right: -5vmax; bottom: -6vmax; }
+    .bokeh i:nth-child(6) { width: 5vmax;  height: 5vmax;  left: 52%;   bottom: 22%; }
+
+    .hero-copy {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: clamp(18px, 2.4vw, 30px);
+    }
+
+    /* Wordmark: Lilita One with the game's pink glaze, dark-raspberry rim and soft underlay. */
+    .wordmark {
+      margin: 0;
+      font: 400 clamp(64px, 8.4vw, 150px)/0.92 "Lilita One", system-ui, sans-serif;
+      letter-spacing: 0.005em;
+      filter: drop-shadow(0 0.055em 0.045em rgba(115, 31, 61, .35));
+    }
+    .wm-line { position: relative; display: block; }
+    .wm-line > span {
+      position: relative;              /* paints above the rim */
+      display: block;
+      padding: 0 0.08em;               /* room for the rim */
+      color: transparent;
+      background: linear-gradient(180deg,
+        #FFBDD4 0%,
+        #FFE4EE 17%,
+        #FFF6F9 24%,
+        #FFF6F9 29%,
+        #FF9DBD 38%,
+        #FF80A8 48%,
+        #F2638F 66%,
+        #EB4D80 82%,
+        #EB4D80 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+    .wm-line::before {                 /* rim drawn behind the glaze */
+      content: attr(data-text);
+      position: absolute;
+      inset: 0;
+      padding: 0 0.08em;
+      color: var(--rim);
+      -webkit-text-stroke: 0.15em var(--rim);
+    }
+    .wm-small { font-size: 0.72em; }
+
+    .tagline {
+      margin: 0;
+      font: 400 clamp(18px, 1.6vw, 24px)/1.3 "Lilita One", system-ui, sans-serif;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+      opacity: .85;
+    }
+
+    .stores { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+    .store {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      height: 56px;
+      padding: 0 20px 0 16px;
+      border-radius: 14px;
+      background: var(--black);
+      color: #fff;
+      text-decoration: none;
+      box-shadow: 0 6px 0 rgba(17,17,17,.18), 0 14px 28px -12px rgba(92,51,48,.45);
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .store:hover { transform: translateY(-2px); box-shadow: 0 8px 0 rgba(17,17,17,.18), 0 18px 32px -12px rgba(92,51,48,.5); }
+    .store:active { transform: translateY(2px); box-shadow: 0 3px 0 rgba(17,17,17,.18), 0 8px 16px -10px rgba(92,51,48,.45); }
+    .store:focus-visible { outline: 3px solid var(--rim); outline-offset: 3px; }
+    .store svg { width: 26px; height: 26px; flex: none; fill: currentColor; }
+    .store span { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
+    .store small { font-size: 11px; letter-spacing: .02em; opacity: .85; }
+    .store b { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+
+    /* The cake bobs and tilts like the title screen: sin(t) bob, sin(t/2) ±2.5° tilt, t = 1.6 rad/s. */
+    .hero-art { position: relative; display: grid; place-items: center; }
+    .cake-stage { position: relative; width: min(100%, 620px); aspect-ratio: 1; }
+    .cake-bob  { position: absolute; inset: 0; animation: bob 1.963s ease-in-out infinite alternate; }
+    .cake-tilt { width: 100%; height: 100%; animation: tilt 3.927s ease-in-out infinite alternate; }
+    .cake-tilt img { width: 100%; height: 100%; object-fit: contain; }
+    .cake-shadow {
+      position: absolute;
+      left: 22%; right: 22%; bottom: 0.5%;
+      height: 7%;
+      border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(120, 52, 40, .28), rgba(120, 52, 40, 0));
+      animation: shadow 1.963s ease-in-out infinite alternate;
+    }
+    @keyframes bob    { from { transform: translateY(-4.1%); } to { transform: translateY(4.1%); } }
+    @keyframes tilt   { from { transform: rotate(-2.5deg); }  to { transform: rotate(2.5deg); } }
+    @keyframes shadow { from { transform: scale(.86); opacity: .7; } to { transform: scale(1); opacity: 1; } }
+
+    @media (max-width: 860px) {
+      .hero { display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+      .hero-copy { display: contents; }
+      .wordmark { order: 1; font-size: clamp(56px, 15vw, 110px); }
+      .hero-art { order: 2; }
+      .cake-stage { width: min(78vw, 440px); }
+      .tagline  { order: 3; }
+      .stores   { order: 4; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cake-bob, .cake-tilt, .cake-shadow { animation: none; }
+      .store { transition: none; }
+    }
+
+    /* ---------- splash ---------- */
+    #splash { display: none; }
+    .splash #splash {
       display: grid;
       place-items: center;
-      background: #111111;
-      overflow: hidden;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      cursor: pointer;
     }
-    img {
-      width: min(56vw, 520px);
-      height: auto;
-      animation: pulse 6s ease-in-out infinite;
+    .splash-bg { position: absolute; inset: 0; background: var(--black); }
+    #splash-logo {
+      position: relative;
+      width: min(78vw, 760px);
+      aspect-ratio: 1207 / 225;
+      transform-origin: 0 0;
+      will-change: transform;
     }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.7; }
+    #splash-logo svg { display: block; }
+
+    .splash body { overflow: hidden; }
+    .splash:not(.landed) .site-logo { opacity: 0; }
+    .splash .hero { opacity: 0; transform: translateY(28px) scale(.985); }
+    .splash .hero-copy > *, .splash .hero-art { opacity: 0; transform: translateY(14px); }
+
+    .splash.revealing .splash-bg { opacity: 0; transition: opacity .45s ease; }
+    .splash.revealing #splash-logo { transition: transform 1s cubic-bezier(.7, 0, .2, 1); }
+    .splash.revealing .hero {
+      opacity: 1; transform: none;
+      transition: opacity .8s ease .35s, transform 1s cubic-bezier(.2, .8, .2, 1) .35s;
     }
-    @media (prefers-reduced-motion: reduce) {
-      img { animation: none; }
+    .splash.revealing .hero-copy > *, .splash.revealing .hero-art {
+      opacity: 1; transform: none;
+      transition: opacity .6s ease, transform .8s cubic-bezier(.2, .8, .2, 1);
     }
+    .splash.revealing .wordmark   { transition-delay: .65s; }
+    .splash.revealing .hero-art   { transition-delay: .75s; }
+    .splash.revealing .tagline    { transition-delay: .85s; }
+    .splash.revealing .stores     { transition-delay: .95s; }
   </style>
 </head>
 <body>
-  <img src="/numor.svg" alt="numoR" width="4829" height="762">
+  <div id="splash" aria-hidden="true">
+    <div class="splash-bg"></div>
+    <div id="splash-logo"></div>
+  </div>
+
+  <header class="site-header">
+    <a class="site-logo" href="/" aria-label="numor.gs home">
+      <img src="/assets/numor-gs.svg" alt="numor.gs" width="6903" height="763">
+    </a>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="game-title">
+      <div class="bokeh" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+      <div class="hero-copy">
+        <h1 class="wordmark" id="game-title" aria-label="Frosted Cake Sort">
+          <span class="wm-line wm-small" data-text="Frosted" aria-hidden="true"><span>Frosted</span></span>
+          <span class="wm-line" data-text="Cake Sort" aria-hidden="true"><span>Cake Sort</span></span>
+        </h1>
+        <p class="tagline">Sort the layers. Stack the perfect cake.</p>
+        <div class="stores">
+          <!-- TODO: replace with the live store listings. -->
+          <a class="store" href="#" aria-label="Download Frosted Cake Sort on the App Store">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
+            <span><small>Download on the</small><b>App Store</b></span>
+          </a>
+          <a class="store" href="#" aria-label="Get Frosted Cake Sort on Google Play">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></svg>
+            <span><small>GET IT ON</small><b>Google Play</b></span>
+          </a>
+        </div>
+      </div>
+
+      <div class="hero-art">
+        <div class="cake-stage">
+          <div class="cake-shadow" aria-hidden="true"></div>
+          <div class="cake-bob">
+            <div class="cake-tilt">
+              <img src="/assets/cake-sort/cake.webp" alt="A caramel layer cake with chocolate glaze, cream and a strawberry" width="1000" height="1000">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/assets/lottie_light.min.js" defer></script>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      if (!root.classList.contains('splash')) return;
+
+      var splash = document.getElementById('splash');
+      var holder = document.getElementById('splash-logo');
+      var target = document.querySelector('.site-logo img');
+      var HOLD_MS = 250, MOVE_MS = 1000, SETTLE_MS = 1900; // SETTLE covers the last staggered reveal
+      var anim = null, leaving = false;
+
+      window.scrollTo(0, 0);
+
+      // The header logo takes over from the moving one, then the reveal classes go once every transition is done.
+      function land() {
+        root.classList.add('landed');
+        if (splash.parentNode) splash.parentNode.removeChild(splash);
+        if (anim) { anim.destroy(); anim = null; }
+      }
+      function finish() {
+        land();
+        root.classList.remove('splash', 'revealing', 'landed');
+      }
+
+      // Fly the logo from the centre of the splash to the header slot (FLIP on the drawn glyphs).
+      function leave() {
+        if (leaving) return;
+        leaving = true;
+        var drawn = holder.querySelector('svg > g');
+        var from = drawn && drawn.getBoundingClientRect();
+        var box = holder.getBoundingClientRect();
+        var to = target.getBoundingClientRect();
+        if (!from || !from.width || !to.width) { finish(); return; }
+
+        var s = to.width / from.width;
+        var tx = to.left - box.left - (from.left - box.left) * s;
+        var ty = to.top  - box.top  - (from.top  - box.top)  * s;
+
+        root.classList.add('revealing');
+        requestAnimationFrame(function () {
+          holder.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
+        });
+        setTimeout(land, MOVE_MS + 30);
+        setTimeout(finish, SETTLE_MS);
+      }
+
+      function skip() {
+        if (anim && !leaving) anim.goToAndStop(anim.totalFrames - 1, true);
+        leave();
+      }
+      splash.addEventListener('click', skip);
+      window.addEventListener('keydown', function (e) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') skip(); });
+
+      // Never trap the page behind the splash if the player or JSON fails.
+      var safety = setTimeout(function () { leave(); }, 6000);
+
+      window.addEventListener('DOMContentLoaded', function () {
+        if (!window.lottie) { finish(); return; }
+        anim = lottie.loadAnimation({
+          container: holder,
+          renderer: 'svg',
+          loop: false,
+          autoplay: true,
+          path: '/assets/numor-gs-intro.json',
+          rendererSettings: { preserveAspectRatio: 'xMidYMid meet' }
+        });
+        anim.addEventListener('complete', function () {
+          clearTimeout(safety);
+          setTimeout(leave, HOLD_MS);
+        });
+        anim.addEventListener('data_failed', finish);
+      });
+    })();
+  </script>
 </body>
 </html>
