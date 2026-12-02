@@ -1,0 +1,111 @@
+---
+// numor.gs intro: plays the Lottie logo, then flies it into the header (FLIP on the drawn glyphs).
+// Only runs when the inline head script added the "splash" class.
+---
+<script is:inline>
+  (function () {
+    var root = document.documentElement;
+    if (!root.classList.contains('splash')) return;
+
+    var splash = document.getElementById('splash');
+    var holder = document.getElementById('splash-logo');
+    var target = document.querySelector('.studio-wordmark img') || document.querySelector('.site-logo img');
+    var MOVE_MS = 1000, REVEAL_MS = 1100;
+    // The intro's motion ends on frame 80 (gs settles); the 70 frames after it are a static hold we skip.
+    var INTRO_END_FRAME = 81;
+    var anim = null, leaving = false, landed = false, finished = false;
+    var moveTimer, revealTimer;
+
+    if (!splash || !holder || !target) {
+      root.classList.remove('splash');
+      return;
+    }
+    holder.style.setProperty('--splash-move-duration', MOVE_MS + 'ms');
+
+    window.scrollTo(0, 0);
+
+    // Reveal the page only after the moving logo has handed over to the header.
+    function land() {
+      if (landed || finished) return;
+      landed = true;
+      clearTimeout(moveTimer);
+      clearTimeout(safety);
+      window.removeEventListener('keydown', onKeydown);
+      root.classList.add('landed');
+      if (splash.parentNode) splash.parentNode.removeChild(splash);
+      if (anim) { anim.destroy(); anim = null; }
+      revealTimer = setTimeout(finish, REVEAL_MS);
+    }
+    function finish() {
+      if (finished) return;
+      finished = true;
+      clearTimeout(safety);
+      clearTimeout(moveTimer);
+      clearTimeout(revealTimer);
+      window.removeEventListener('keydown', onKeydown);
+      if (splash.parentNode) splash.parentNode.removeChild(splash);
+      if (anim) { anim.destroy(); anim = null; }
+      root.classList.remove('splash', 'revealing', 'landed');
+    }
+
+    function leave() {
+      if (leaving || finished) return;
+      leaving = true;
+      clearTimeout(safety);
+      var drawn = holder.querySelector('svg > g');
+      var from = drawn && drawn.getBoundingClientRect();
+      var box = holder.getBoundingClientRect();
+      var to = target.getBoundingClientRect();
+      if (!from || !from.width || !to.width) { land(); return; }
+
+      var s = to.width / from.width;
+      var tx = to.left - box.left - (from.left - box.left) * s;
+      var ty = to.top  - box.top  - (from.top  - box.top)  * s;
+
+      root.classList.add('revealing');
+      requestAnimationFrame(function () {
+        holder.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
+      });
+      // Hand over when the move really ends; the timer only backs up a missed transitionend.
+      holder.addEventListener('transitionend', function (e) { if (e.target === holder && e.propertyName === 'transform') land(); });
+      moveTimer = setTimeout(land, MOVE_MS + 200);
+    }
+
+    function skip() {
+      if (anim && !leaving) anim.goToAndStop(anim.totalFrames - 1, true);
+      leave();
+    }
+    splash.addEventListener('click', skip);
+    function onKeydown(e) {
+      if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        skip();
+      }
+    }
+    window.addEventListener('keydown', onKeydown);
+
+    // Never trap the page behind the splash if the player or JSON fails.
+    var safety = setTimeout(leave, 6000);
+
+    // The player is only downloaded when the intro actually plays.
+    var player = document.createElement('script');
+    player.src = '/assets/lottie_light.min.js';
+    player.onerror = function () { clearTimeout(safety); finish(); };
+    player.onload = function () {
+      if (leaving || finished) return;
+      if (!window.lottie) { clearTimeout(safety); finish(); return; }
+      anim = lottie.loadAnimation({
+        container: holder,
+        renderer: 'svg',
+        loop: false,
+        autoplay: true,
+        initialSegment: [0, INTRO_END_FRAME],
+        path: '/assets/numor-gs-intro.json',
+        rendererSettings: { preserveAspectRatio: 'xMidYMid meet' }
+      });
+      anim.addEventListener('complete', function () { clearTimeout(safety); leave(); });
+      anim.addEventListener('data_failed', function () { clearTimeout(safety); finish(); });
+    };
+    document.head.appendChild(player);
+  })();
+</script>

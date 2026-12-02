@@ -1,0 +1,42 @@
+---
+// Per-game support page: this is the "Support URL" for the store listings.
+import Base from '../../layouts/Base.astro';
+import Faq from '../../components/Faq.astro';
+import DraftNote from '../../components/DraftNote.astro';
+import { getGames, themeStyle, type Game } from '../../lib/games';
+import { site } from '../../site';
+
+export async function getStaticPaths() {
+  const games = await getGames();
+  return games.map((game) => ({ params: { game: game.id }, props: { game } }));
+}
+
+const { game } = Astro.props as { game: Game };
+const { name, faq, draft } = game.data;
+const mail = `mailto:${site.email}?subject=${encodeURIComponent(`${name} support`)}`;
+---
+<Base title={`${name} support`} description={`Help and contact for ${name}.`}>
+  <div class="doc" style={themeStyle(game)}>
+    {draft && <DraftNote />}
+    <article class="tile">
+      <h1 class="tile-title">{name} support</h1>
+      <div class="prose">
+        <p>Something not working, or have an idea? Email us at <a href={mail}>{site.email}</a>. We read every message and usually reply within a few days.</p>
+        <p>To help us help you, please include your phone model, its operating system version (for example Android 15 or iOS 19), and the level you were on.</p>
+      </div>
+
+      {faq.length > 0 && (
+        <>
+          <h2 class="faq-title">Common questions</h2>
+          <Faq items={faq} />
+        </>
+      )}
+
+      <div class="tile-links">
+        <a class="pill-link" href={mail}>Email support</a>
+        <a class="pill-link" href={`/${game.id}/privacy/`}>Privacy policy</a>
+        <a class="pill-link" href="/support/">General questions</a>
+      </div>
+    </article>
+  </div>
+</Base>

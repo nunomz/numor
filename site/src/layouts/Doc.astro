@@ -1,0 +1,23 @@
+---
+// Layout for the studio's Markdown pages (src/pages/*.md).
+// Front matter: title, description, breadcrumb?, draft?, updated?, faq? (list of { q, a }).
+import Base from './Base.astro';
+import Faq from '../components/Faq.astro';
+import DraftNote from '../components/DraftNote.astro';
+
+const { frontmatter } = Astro.props;
+const { title, description, breadcrumb = title, draft, updated, faq = [] } = frontmatter;
+---
+<Base title={title} description={description} breadcrumb={breadcrumb} bodyClass="studio-page" compactFooter>
+  <article class="studio-document">
+    {draft && <DraftNote />}
+    {updated && <p class="doc-meta">Last updated: {updated}</p>}
+    <div class="prose"><slot /></div>
+    {faq.length > 0 && (
+      <>
+        <h2 class="faq-title">Common questions</h2>
+        <Faq items={faq} />
+      </>
+    )}
+  </article>
+</Base>

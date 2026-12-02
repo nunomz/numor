@@ -1,0 +1,10 @@
+---
+// Fallback wordmark for games without a custom one: the name in the game's font and ink.
+interface Props { as?: 'h1' | 'h2' | 'h3'; id?: string; name: string }
+const { as: Tag = 'h1', id, name } = Astro.props;
+---
+<Tag class="wordmark" id={id}>{name}</Tag>
+
+<style>
+  .wordmark { margin: 0; font-family: var(--game-font); font-weight: 800; line-height: 0.95; color: var(--game-ink); }
+</style>

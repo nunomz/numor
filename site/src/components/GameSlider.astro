@@ -1,0 +1,38 @@
+---
+import GameCard from './GameCard.astro';
+import type { Game } from '../lib/games';
+
+interface Props { games: Game[] }
+const { games } = Astro.props;
+---
+<div class="game-slider" id="games">
+  <h2 class="visually-hidden">Games</h2>
+  <ul class="games-track" aria-label="Games" tabindex="0">
+    {games.map((game) => (
+      <li class="game-slide"><GameCard game={game} /></li>
+    ))}
+    <li class="game-slide">
+      <div class="game-card placeholder">
+        <div class="placeholder-mark" aria-hidden="true">+</div>
+        <h3>Next game in the oven</h3>
+        <p>We'll share it when it's ready.</p>
+      </div>
+    </li>
+  </ul>
+</div>
+
+<script>
+  // The track is replaced when returning home through the client router.
+  document.addEventListener('keydown', (event) => {
+    if (!(event.target instanceof Element) || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    const track = event.target.closest<HTMLElement>('.games-track');
+    const card = track?.querySelector<HTMLElement>('.game-slide');
+    if (!track || !card) return;
+    event.preventDefault();
+    const step = card.offsetWidth + parseFloat(getComputedStyle(track).columnGap);
+    track.scrollTo({
+      left: (Math.round(track.scrollLeft / step) + (event.key === 'ArrowLeft' ? -1 : 1)) * step,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  });
+</script>

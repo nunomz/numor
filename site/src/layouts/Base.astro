@@ -1,0 +1,78 @@
+---
+import '@fontsource-variable/noto-sans';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import SplashScript from '../components/SplashScript.astro';
+import { getGames, fontFaces } from '../lib/games';
+import { site } from '../site';
+import { ClientRouter, fade } from 'astro:transitions';
+
+interface Props {
+  title?: string;          // page title; " · numor.gs" is appended
+  description?: string;
+  image?: string;          // share image path
+  splash?: boolean;        // play the numor.gs intro (home page only, once per session)
+  bodyClass?: string;
+  compactFooter?: boolean;
+  breadcrumb?: string;
+}
+const { title, description = site.description, image = '/icon-512.png', splash = false, bodyClass, compactFooter = false, breadcrumb } = Astro.props;
+const fullTitle = title ? `${title} · ${site.name}` : site.name;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const imageUrl = new URL(image, Astro.site);
+const fonts = fontFaces(await getGames());
+const studio = bodyClass === 'home' || bodyClass === 'studio-page';
+---
+<!doctype html>
+<html lang="en" transition:animate="none">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{fullTitle}</title>
+  <meta name="description" content={description}>
+  <link rel="canonical" href={canonical}>
+  <meta name="theme-color" content="#111111">
+  <meta property="og:site_name" content={site.name}>
+  <meta property="og:title" content={fullTitle}>
+  <meta property="og:description" content={description}>
+  <meta property="og:url" content={canonical}>
+  <meta property="og:image" content={imageUrl}>
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <style set:html={fonts}></style>
+  {studio && <link rel="preload" href="/assets/fonts/NumorDisplay-Regular.woff2" as="font" type="font/woff2" crossorigin>}
+  <slot name="head" />
+  {studio && <ClientRouter />}
+  {splash && (
+    <script is:inline>
+      // Intro plays on the first home-page visit of a session, never with reduced motion or without JS.
+      try {
+        if (document.readyState === 'loading' && !matchMedia('(prefers-reduced-motion: reduce)').matches && !sessionStorage.getItem('numor-intro')) {
+          sessionStorage.setItem('numor-intro', '1');
+          document.documentElement.classList.add('splash');
+          if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+        }
+      } catch (e) {}
+    </script>
+  )}
+</head>
+<body class:list={[bodyClass, { 'studio-shell': studio }]}>
+  {splash && (
+    <div id="splash" aria-hidden="true">
+      <div class="splash-bg"></div>
+      <div id="splash-logo"></div>
+    </div>
+  )}
+  <a class="skip-link" href="#content">Skip to content</a>
+  <Header breadcrumb={breadcrumb} studio={studio} transition:name="site-header" transition:animate="none" />
+  <main id="content" transition:name="page-content" transition:animate={studio ? fade({ duration: '240ms' }) : 'none'}>
+    <slot />
+  </main>
+  <Footer compact={compactFooter} transition:name="site-footer" transition:animate="none" />
+  {splash && <SplashScript />}
+</body>
+</html>

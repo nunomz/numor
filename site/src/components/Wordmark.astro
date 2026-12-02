@@ -1,0 +1,10 @@
+---
+import type { Game } from '../lib/games';
+import { wordmarks } from './wordmarks';
+import Default from './wordmarks/Default.astro';
+
+interface Props { game: Game; as?: 'h1' | 'h2' | 'h3'; id?: string }
+const { game, as, id } = Astro.props;
+const Custom = wordmarks[game.id];
+---
+{Custom ? <Custom as={as} id={id} /> : <Default as={as} id={id} name={game.data.name} />}

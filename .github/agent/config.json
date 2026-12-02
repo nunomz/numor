@@ -15,12 +15,12 @@
   "implement": {
     "model": "claude-opus-5-5",
     "max_turns": 200,
-    "verify": "There is no build or test suite: `site/` is deployed to GitHub Pages as-is. Check your HTML/CSS/JS by reading it carefully. Make sure every referenced asset exists, links resolve, and the page works without a build step.",
-    "notes": "- This repository is **public**. Never add secrets, personal data, or anything private.\n- `site/` is the live coming-soon page (deployed on every push to main). `brand/` is the brand kit and is off-limits unless the issue explicitly asks for it."
+    "verify": "`site/` is an Astro static site. Run `cd site && npm ci && npm run build` and make sure it succeeds; the output in `site/dist/` is what GitHub Pages serves. Make sure every referenced asset exists and links resolve.",
+    "notes": "- This repository is **public**. Never add secrets, personal data, or anything private.\n- `site/` is the live website, an Astro project built and deployed on every push to main. Games are Markdown files in `site/src/content/games/`; studio pages are in `site/src/pages/`. `brand/` is the brand kit and is off-limits unless the issue explicitly asks for it."
   },
   "review": {
     "model": "gpt-6.1-sol",
     "effort": "high",
-    "notes": "Public repo; `site/` deploys to GitHub Pages on merge with no build or tests, so you are the only check. Look for broken references, broken layout or HTML, accessibility regressions, third-party scripts or trackers, and anything that leaks private data."
+    "notes": "Public repo; `site/` is an Astro static site built and deployed to GitHub Pages on merge, with no tests, so you are the only check. Look for build errors, broken references, broken layout or HTML, accessibility regressions, third-party scripts or trackers, and anything that leaks private data."
   }
 }

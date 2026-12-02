@@ -1,0 +1,115 @@
+---
+interface Props { breadcrumb?: string }
+const { breadcrumb } = Astro.props;
+const links = [
+  { href: '/about/', label: 'About' },
+  { href: '/support/', label: 'Get help' },
+  { href: '/privacy/', label: 'Privacy' },
+];
+---
+<div class="studio-heading">
+  <nav class="studio-breadcrumb" aria-label="Breadcrumb">
+    <ol>
+      <li>
+        <a class="site-logo studio-wordmark" href="/" aria-label="numor.gs home" transition:persist="studio-wordmark" transition:animate="none">
+          <img src="/assets/numor-gs.svg" alt="numor.gs" width="6903" height="763">
+        </a>
+      </li>
+      {breadcrumb && (
+        <li class="studio-current" transition:name="studio-title">
+          <span class="breadcrumb-separator" aria-hidden="true">/</span>
+          <h1 aria-current="page">{breadcrumb}</h1>
+        </li>
+      )}
+    </ol>
+  </nav>
+  {!breadcrumb && <h1 class="visually-hidden">numor.gs, an independent game studio</h1>}
+  <nav class="home-navigation" aria-label="Explore the studio" transition:name="studio-navigation">
+    <a class="pill-link home-link" href="/" aria-label="Home" aria-current={Astro.url.pathname === '/' ? 'page' : undefined}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z" /></svg>
+    </a>
+    {links.map(({ href, label }) => (
+      <a class="pill-link" href={href} aria-current={Astro.url.pathname === href ? 'page' : undefined}>{label}</a>
+    ))}
+  </nav>
+</div>
+
+<script>
+  let cleanup: (() => void) | undefined;
+
+  function setupReadingHeader() {
+    cleanup?.();
+    const shell = document.querySelector<HTMLElement>('body.studio-page');
+    const content = shell?.querySelector<HTMLElement>('main');
+    const spacer = shell?.querySelector<HTMLElement>('.header-top');
+    const article = content?.querySelector<HTMLElement>('.studio-document');
+    if (!shell || !content || !spacer || !article) return;
+
+    const controller = new AbortController();
+    let frame = 0;
+
+    function updateReadingState() {
+      shell!.classList.toggle('is-reading', content!.scrollTop > 0);
+    }
+
+    function measure() {
+      const style = getComputedStyle(shell!);
+      const fullSpace = parseFloat(style.getPropertyValue('--header-h'));
+      // Include space already reclaimed so a resize never feeds the collapse back into itself.
+      const currentSpace = style.display === 'grid' ? parseFloat(style.paddingTop) : spacer!.getBoundingClientRect().height;
+      const reclaimed = Math.max(0, fullSpace - currentSpace);
+      const overflow = content!.scrollHeight - content!.clientHeight + reclaimed;
+      // Keep a little scroll range even for short documents to avoid toggling at the bottom.
+      const shift = Math.max(0, Math.min(fullSpace - 12, overflow - 2));
+      shell!.style.setProperty('--studio-header-shift', `${shift}px`);
+      updateReadingState();
+    }
+
+    function scheduleMeasure() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    }
+
+    content.addEventListener('scroll', updateReadingState, { passive: true, signal: controller.signal });
+    window.addEventListener('resize', scheduleMeasure, { passive: true, signal: controller.signal });
+    const observer = new ResizeObserver(scheduleMeasure);
+    observer.observe(article);
+    measure();
+
+    cleanup = () => {
+      controller.abort();
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      shell.classList.remove('is-reading');
+      shell.style.removeProperty('--studio-header-shift');
+      cleanup = undefined;
+    };
+  }
+
+  let previousPositions: { navigation: number; content: number } | undefined;
+
+  document.addEventListener('astro:page-load', setupReadingHeader);
+  document.addEventListener('astro:before-swap', () => {
+    const navigation = document.querySelector('.home-navigation');
+    const content = document.querySelector('main');
+    previousPositions = navigation && content ? {
+      navigation: navigation.getBoundingClientRect().top,
+      content: content.getBoundingClientRect().top,
+    } : undefined;
+    cleanup?.();
+  });
+  document.addEventListener('astro:after-swap', () => {
+    if (typeof document.startViewTransition === 'function' || !previousPositions || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Animate the same layout change in browsers without native view transitions.
+    for (const [selector, top] of [['.home-navigation', previousPositions.navigation], ['main', previousPositions.content]] as const) {
+      const element = document.querySelector(selector);
+      if (!element) continue;
+      const offset = top - element.getBoundingClientRect().top;
+      if (Math.abs(offset) < 1) continue;
+      element.animate([{ transform: `translateY(${offset}px)` }, { transform: 'none' }], {
+        duration: 320,
+        easing: 'cubic-bezier(.2, .8, .2, 1)',
+      });
+    }
+  });
+</script>

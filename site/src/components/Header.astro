@@ -1,0 +1,16 @@
+---
+import StudioHeader from './StudioHeader.astro';
+
+interface Props { breadcrumb?: string; studio?: boolean }
+const { breadcrumb, studio = false } = Astro.props;
+---
+<header class="site-header">
+  <div class="header-top">
+  {!studio && (
+    <a class="site-logo" href="/" aria-label="numor.gs home">
+      <img src="/assets/numor-gs.svg" alt="numor.gs" width="6903" height="763">
+    </a>
+  )}
+  </div>
+  {studio && <StudioHeader breadcrumb={breadcrumb} />}
+</header>

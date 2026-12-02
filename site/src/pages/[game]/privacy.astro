@@ -1,0 +1,31 @@
+---
+// Per-game privacy policy: the "Privacy policy URL" for the store listings.
+// Text lives in src/content/game-privacy/<slug>.md; games without one get no page.
+import Base from '../../layouts/Base.astro';
+import DraftNote from '../../components/DraftNote.astro';
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { getGames, themeStyle, type Game } from '../../lib/games';
+
+export async function getStaticPaths() {
+  const games = await getGames();
+  const policies = await getCollection('game-privacy');
+  return games.flatMap((game) => {
+    const policy = policies.find((p) => p.id === game.id);
+    return policy ? [{ params: { game: game.id }, props: { game, policy } }] : [];
+  });
+}
+
+const { game, policy } = Astro.props as { game: Game; policy: CollectionEntry<'game-privacy'> };
+const { Content } = await render(policy);
+const { name } = game.data;
+---
+<Base title={`${name} privacy policy`} description={`How ${name} handles your information.`}>
+  <div class="doc" style={themeStyle(game)}>
+    {policy.data.draft && <DraftNote />}
+    <article class="tile">
+      <h1 class="tile-title">Privacy policy</h1>
+      <p class="doc-meta">{name} · Last updated: {policy.data.updated}</p>
+      <div class="prose"><Content /></div>
+    </article>
+  </div>
+</Base>

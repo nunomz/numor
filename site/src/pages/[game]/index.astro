@@ -1,0 +1,203 @@
+---
+import Base from '../../layouts/Base.astro';
+import GameHero from '../../components/GameHero.astro';
+import DraftNote from '../../components/DraftNote.astro';
+import Faq from '../../components/Faq.astro';
+import { getEntry, render } from 'astro:content';
+import { getGames, type Game } from '../../lib/games';
+import { site } from '../../site';
+
+export async function getStaticPaths() {
+  const games = await getGames();
+  return games.map((game) => ({ params: { game: game.id }, props: { game } }));
+}
+
+const { game } = Astro.props as { game: Game };
+const { Content } = await render(game);
+const policy = await getEntry('game-privacy', game.id);
+const renderedPolicy = policy ? await render(policy) : undefined;
+const PrivacyContent = renderedPolicy?.Content;
+const { name, description, facts, screenshots, faq, draft, hero } = game.data;
+const supportMail = `mailto:${site.email}?subject=${encodeURIComponent(`${name} support`)}`;
+const panels = [
+  { id: 'about', label: 'About', title: 'About the game' },
+  ...(screenshots.length ? [{ id: 'screenshots', label: 'Screenshots', title: 'Screenshots' }] : []),
+  ...(faq.length ? [{ id: 'faq', label: 'FAQ', title: 'Questions' }] : []),
+  { id: 'help', label: 'Get help', title: 'Get help' },
+  ...(policy ? [{ id: 'privacy', label: 'Privacy policy', title: 'Privacy policy' }] : []),
+];
+---
+<Base title={name} description={description} image={hero.image} bodyClass="game-page" compactFooter>
+  <GameHero game={game}>
+    <div slot="navigation" class="game-navigation" role="group" aria-label="Explore the game">
+      <button type="button" class="pill-link home-link" data-game-home aria-label="Home" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z" /></svg>
+      </button>
+      {panels.map(({ id, label }) => (
+        <button type="button" class="pill-link" data-game-button={id} aria-controls={`game-${id}`} aria-expanded="false">{label}</button>
+      ))}
+    </div>
+
+    {panels.map(({ id, title }) => (
+      <section slot="panels" class="game-panel" id={`game-${id}`} data-game-panel={id} aria-labelledby={`${id}-title`} hidden inert>
+        <div class="game-panel-heading">
+          <h2 class="tile-title" id={`${id}-title`}>{title}</h2>
+        </div>
+
+        {id === 'about' && (
+          <div class="game-panel-body" tabindex="0" aria-labelledby={`${id}-title`}>
+            {draft && <DraftNote />}
+            <div class="prose"><Content /></div>
+            {facts.length > 0 && (
+              <dl class="facts">
+                {facts.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
+              </dl>
+            )}
+          </div>
+        )}
+
+        {id === 'screenshots' && (
+          <>
+            <div class="game-panel-body screenshot-pages" data-paged-content>
+              {screenshots.map((s) => (
+                <figure class="screenshot-page" data-page>
+                  <img src={s.src} alt={s.alt} width="540" height="1200" loading="lazy">
+                </figure>
+              ))}
+            </div>
+            <div class="panel-pagination" hidden>
+              <button type="button" data-page-direction="-1" aria-label="Previous screenshot">Previous</button>
+              <span class="page-count" aria-live="polite" aria-atomic="true"></span>
+              <button type="button" data-page-direction="1" aria-label="Next screenshot">Next</button>
+            </div>
+          </>
+        )}
+
+        {id === 'faq' && (
+          <div class="game-panel-body" tabindex="0" aria-labelledby={`${id}-title`}>
+            <Faq items={faq} />
+          </div>
+        )}
+
+        {id === 'help' && (
+          <div class="game-panel-body" tabindex="0" aria-labelledby={`${id}-title`}>
+            {draft && <DraftNote />}
+            <div class="prose">
+              <p>Something not working, or have an idea? Email us at <a href={supportMail}>{site.email}</a>. We read every message and usually reply within a few days.</p>
+              <p>To help us help you, please include your phone model, its operating system version (for example Android 15 or iOS 19), and the level you were on.</p>
+            </div>
+            <div class="tile-links">
+              <a class="pill-link" href={supportMail}>Email support</a>
+            </div>
+          </div>
+        )}
+
+        {id === 'privacy' && policy && PrivacyContent && (
+          <div class="game-panel-body" tabindex="0" aria-labelledby={`${id}-title`}>
+            {policy.data.draft && <DraftNote />}
+            <p class="doc-meta">{name} · Last updated: {policy.data.updated}</p>
+            <div class="prose"><PrivacyContent /></div>
+          </div>
+        )}
+      </section>
+    ))}
+  </GameHero>
+</Base>
+
+<script>
+  const hero = document.querySelector<HTMLElement>('.game-page .hero');
+  if (hero) {
+    const art = hero.querySelector<HTMLElement>('[data-game-art]');
+    const home = hero.querySelector<HTMLButtonElement>('[data-game-home]');
+    const buttons = [...hero.querySelectorAll<HTMLButtonElement>('[data-game-button]')];
+    const panels = [...hero.querySelectorAll<HTMLElement>('[data-game-panel]')];
+    const views = art ? [art, ...panels] : panels;
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let activeButton: HTMLButtonElement | undefined;
+    let currentView = art;
+
+    function showView(target: HTMLElement) {
+      if (currentView === target) return;
+      const previous = currentView;
+      currentView = target;
+      views.forEach((view) => {
+        view.getAnimations().forEach((animation) => animation.cancel());
+        view.hidden = view !== target && view !== previous;
+        view.inert = view !== target;
+      });
+      target.hidden = false;
+      target.inert = false;
+
+      if (reducedMotion.matches) {
+        if (previous) previous.hidden = true;
+        return;
+      }
+      if (previous) {
+        previous.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-out', fill: 'forwards' })
+          .finished.then(() => {
+            if (currentView !== previous) previous.hidden = true;
+          }).catch(() => {});
+      }
+      target.animate(
+        [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }],
+        { duration: 280, easing: 'ease-out' },
+      );
+    }
+
+    function closePanel() {
+      buttons.forEach((button) => button.setAttribute('aria-expanded', 'false'));
+      home?.setAttribute('aria-pressed', 'true');
+      hero?.classList.remove('has-panel');
+      if (art) showView(art);
+      activeButton?.focus({ preventScroll: true });
+      activeButton = undefined;
+    }
+
+    buttons.forEach((button) => button.addEventListener('click', () => {
+      if (activeButton === button) {
+        closePanel();
+        return;
+      }
+      const panel = panels.find((item) => item.dataset.gamePanel === button.dataset.gameButton);
+      if (!panel) return;
+      activeButton = button;
+      home?.setAttribute('aria-pressed', 'false');
+      buttons.forEach((item) => item.setAttribute('aria-expanded', String(item === button)));
+      hero.classList.add('has-panel');
+      showView(panel);
+    }));
+
+    home?.addEventListener('click', () => {
+      closePanel();
+      home.focus({ preventScroll: true });
+    });
+    hero.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && activeButton) {
+        event.preventDefault();
+        closePanel();
+      }
+    });
+
+    const screenshots = hero.querySelector<HTMLElement>('[data-game-panel="screenshots"]');
+    if (screenshots) {
+      const pages = [...screenshots.querySelectorAll<HTMLElement>('[data-page]')];
+      const pagination = screenshots.querySelector<HTMLElement>('.panel-pagination');
+      const previous = screenshots.querySelector<HTMLButtonElement>('[data-page-direction="-1"]');
+      const next = screenshots.querySelector<HTMLButtonElement>('[data-page-direction="1"]');
+      const count = screenshots.querySelector<HTMLElement>('.page-count');
+      if (pages.length && pagination && previous && next && count) {
+        let current = 0;
+        const update = () => {
+          pages.forEach((page, index) => { page.hidden = index !== current; });
+          previous.disabled = current === 0;
+          next.disabled = current === pages.length - 1;
+          count.textContent = `${current + 1} / ${pages.length}`;
+          pagination.hidden = pages.length < 2;
+        };
+        previous.addEventListener('click', () => { current = Math.max(0, current - 1); update(); });
+        next.addEventListener('click', () => { current = Math.min(pages.length - 1, current + 1); update(); });
+        update();
+      }
+    }
+  }
+</script>

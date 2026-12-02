@@ -1,0 +1,13 @@
+---
+import { type Game, themeStyle, gameUrl, statusLabel } from '../lib/games';
+
+interface Props { game: Game }
+const { game } = Astro.props;
+const { name, tagline, hero, status } = game.data;
+---
+<a class="game-card" href={gameUrl(game)} style={themeStyle(game)}>
+  <span class="status">{statusLabel[status]}</span>
+  <div class="card-art"><img src={hero.image} alt="" width="1000" height="1000"></div>
+  <h3>{name}</h3>
+  <p>{tagline}</p>
+</a>

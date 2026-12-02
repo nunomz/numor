@@ -1,0 +1,41 @@
+---
+// The game's title-screen wordmark: Lilita One with the pink glaze, raspberry rim and soft underlay.
+interface Props { as?: 'h1' | 'h2' | 'h3'; id?: string }
+const { as: Tag = 'h1', id } = Astro.props;
+---
+<Tag class="wordmark" id={id} aria-label="Frosted Cake Sort">
+  <span class="wm-line wm-small" data-text="Frosted" aria-hidden="true"><span>Frosted</span></span>
+  <span class="wm-line" data-text="Cake Sort" aria-hidden="true"><span>Cake Sort</span></span>
+</Tag>
+
+<style>
+  .wordmark {
+    margin: 0;
+    font-family: "Lilita One", system-ui, sans-serif;
+    font-weight: 400;
+    line-height: 0.92;
+    letter-spacing: 0.005em;
+    filter: drop-shadow(0 0.055em 0.045em rgba(115, 31, 61, .35));
+  }
+  .wm-line { position: relative; display: block; }
+  .wm-line > span {
+    position: relative;              /* paints above the rim */
+    display: block;
+    padding: 0 0.08em;               /* room for the rim */
+    color: transparent;
+    background: linear-gradient(180deg,
+      #FFBDD4 0%, #FFE4EE 17%, #FFF6F9 24%, #FFF6F9 29%, #FF9DBD 38%,
+      #FF80A8 48%, #F2638F 66%, #EB4D80 82%, #EB4D80 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  .wm-line::before {                 /* rim drawn behind the glaze */
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    padding: 0 0.08em;
+    color: #9E2154;
+    -webkit-text-stroke: 0.15em #9E2154;
+  }
+  .wm-small { font-size: 0.72em; }
+</style>

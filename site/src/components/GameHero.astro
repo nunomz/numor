@@ -1,0 +1,35 @@
+---
+import { type Game, themeStyle } from '../lib/games';
+import Wordmark from './Wordmark.astro';
+import StoreBadges from './StoreBadges.astro';
+
+interface Props { game: Game }
+const { game } = Astro.props;
+const { hero, tagline } = game.data;
+const titleId = `${game.id}-title`;
+---
+<section class="hero" style={themeStyle(game)} aria-labelledby={titleId}>
+  <div class="bokeh" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+  <div class="hero-copy">
+    <Wordmark game={game} as="h1" id={titleId} />
+    <p class="tagline">{tagline}</p>
+    <StoreBadges game={game}>
+      <slot name="navigation" />
+    </StoreBadges>
+  </div>
+
+  <div class="hero-display">
+    <div class:list={['hero-art', { bobbing: hero.bob }]} data-game-art>
+      <div class="art-stage">
+        <div class="art-shadow" aria-hidden="true"></div>
+        <div class="art-bob">
+          <div class="art-tilt">
+            <img src={hero.image} alt={hero.alt} width="1000" height="1000" fetchpriority="high">
+          </div>
+        </div>
+      </div>
+    </div>
+    <slot name="panels" />
+  </div>
+</section>
